@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const baseURL = 'http://127.0.0.1:3000'
+const baseURL = `http://127.0.0.1:${process.env.PORT ?? '3000'}`
 
 export default defineConfig({
   testDir: './test/e2e',
@@ -18,6 +18,7 @@ export default defineConfig({
   webServer: {
     command: 'tsx test/e2e-web.ts',
     url: baseURL,
+    env: { ...process.env, HOST: '127.0.0.1' },
     // Always start harness-owned server+DB — never reuse a developer `npm run dev` on .env.
     reuseExistingServer: false,
     timeout: 180_000,

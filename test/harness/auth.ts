@@ -28,6 +28,7 @@ export const testAuth = betterAuth({
       adminRoles: ['admin'],
     }),
     magicLink({
+      storeToken: 'hashed',
       sendMagicLink: async () => {},
     }),
     testUtils(),

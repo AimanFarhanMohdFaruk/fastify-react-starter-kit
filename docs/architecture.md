@@ -19,7 +19,7 @@ Boot order on web matters: register **API controllers before** `FastifyVite`, so
 
 ```
 cmd/web → composeWebApp (app/config.ts)
-  ├── cookie + formbody + multipart
+  ├── cookie + multipart + rate limit + security headers
   ├── registerAuthRoutes / registerPostRoutes / registerWorkRoutes / registerDocumentRoutes   → /api/*
   └── optional FastifyVite + @fastify/react   → HTML pages (omit in test/harness)
 ```

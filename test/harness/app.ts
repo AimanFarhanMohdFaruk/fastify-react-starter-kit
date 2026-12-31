@@ -5,5 +5,6 @@ export async function buildApiApp() {
   return composeWebApp({
     logger: false,
     rateLimit: { max: 10_000, timeWindow: '1 minute' },
+    userRateLimit: { max: 10_000, timeWindow: '1 minute' },
   })
 }

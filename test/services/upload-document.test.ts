@@ -10,6 +10,7 @@ import {
 } from '../../app/queue'
 import { parseDocument } from '../../app/services/parse-document'
 import {
+  DOCUMENT_MAX_PER_USER,
   sanitizeFilename,
   uploadDocument,
   UploadDocumentError,
@@ -124,6 +125,36 @@ describe('uploadDocument', () => {
     )
     assert.equal(ready.status, 'ready')
     assert.equal(ready.extractedText, 'Page one\nPage two')
+  })
+
+  test('rejects uploads past the per-user cap', async () => {
+    const { user } = await createSessionUser({ email: 'upload-quota@example.com' })
+    const { store } = memoryStore()
+    for (let i = 0; i < DOCUMENT_MAX_PER_USER; i++) {
+      await uploadDocument(
+        user.id,
+        {
+          filename: `n${i}.txt`,
+          contentType: 'text/plain',
+          body: Readable.from(['x']),
+        },
+        { objectStore: store, enqueueParse: false },
+      )
+    }
+    await assert.rejects(
+      () =>
+        uploadDocument(
+          user.id,
+          {
+            filename: 'overflow.txt',
+            contentType: 'text/plain',
+            body: Readable.from(['x']),
+          },
+          { objectStore: store, enqueueParse: false },
+        ),
+      (err: unknown) =>
+        err instanceof UploadDocumentError && err.kind === 'quota_exceeded',
+    )
   })
 
   test('rejects disallowed content types', async () => {

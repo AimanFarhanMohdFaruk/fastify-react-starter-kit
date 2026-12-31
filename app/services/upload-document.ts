@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { Transform, type Readable } from 'node:stream'
 import { AppError } from '../errors'
-import { createDocument } from '../models/document'
+import { countDocumentsForUser, createDocument } from '../models/document'
 import { getObjectStore, type ObjectStore } from '../object-store'
 import { enqueue } from '../queue'
 import type { ParseDocumentDeps } from './parse-document'
@@ -16,11 +16,17 @@ const ALLOWED_CONTENT_TYPES = new Set([
 /** Single source for multipart limits (web + harness) and stream checks. */
 export const DOCUMENT_MAX_BYTES = 5 * 1024 * 1024
 
+/** Per-user cap so open sign-up cannot fill the bucket. */
+export const DOCUMENT_MAX_PER_USER = 20
+
 /** `<input accept>` — keep in sync with ALLOWED_CONTENT_TYPES + extensions. */
 export const DOCUMENT_ACCEPT =
   '.md,.markdown,.txt,.pdf,text/plain,text/markdown,text/x-markdown,application/pdf'
 
-export type UploadDocumentErrorKind = 'unsupported_type' | 'too_large'
+export type UploadDocumentErrorKind =
+  | 'unsupported_type'
+  | 'too_large'
+  | 'quota_exceeded'
 
 /** Document intake failure — mapped by composeWebApp setErrorHandler. */
 export class UploadDocumentError extends AppError {
@@ -108,6 +114,14 @@ export async function uploadDocument(
   const filename = sanitizeFilename(file.filename)
   const contentType = resolveContentType(filename, file.contentType)
   assertAllowed(contentType)
+
+  const existing = await countDocumentsForUser(userId)
+  if (existing >= DOCUMENT_MAX_PER_USER) {
+    throw new UploadDocumentError(
+      'quota_exceeded',
+      `Document limit is ${DOCUMENT_MAX_PER_USER} per user`,
+    )
+  }
 
   const id = randomUUID()
   const key = `${userId}/${id}-${filename}`

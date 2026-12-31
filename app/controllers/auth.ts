@@ -36,16 +36,34 @@ export async function getSessionUser(req: FastifyRequest) {
   return user
 }
 
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
+
 /** Route preHandler — 401 if no session; sets `req.user`. */
 export async function requireSession(req: FastifyRequest, reply: FastifyReply) {
   const user = await getSessionUser(req)
   if (!user) return reply.code(401).send({ error: 'Unauthorized' })
   req.user = user
+
+  if (SAFE_METHODS.has(req.method)) return
+  const limit = req.server.userWriteLimit
+  const check = req.server.createRateLimit({
+    max: limit.max,
+    timeWindow: limit.timeWindow,
+    keyGenerator: () => `user:${user.id}`,
+  })
+  const result = await check(req)
+  if ('isExceeded' in result && result.isExceeded) {
+    return reply.code(429).send({ error: 'Too many requests' })
+  }
 }
 
-/** Read `req.user` after `requireSession` — throws if the preHandler was omitted. */
+/**
+ * Read `req.user` after `requireSession`.
+ * Throws if the preHandler was omitted, or if a disconnect skipped the 401
+ * (Fastify auth-bypass class fixed in 5.12.9 — still fail closed here).
+ */
 export function sessionUser(req: FastifyRequest): SessionUser {
-  if (!req.user) {
+  if (!req.user || isUserBanned(req.user)) {
     throw new Error('sessionUser: requireSession preHandler missing')
   }
   return req.user

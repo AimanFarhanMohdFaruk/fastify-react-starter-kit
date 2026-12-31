@@ -24,7 +24,7 @@ const migrationsFolder = join(root, 'db/migrate')
 
 /** Stable secrets for the test process — not from `.env`. */
 export const TEST_AUTH_SECRET = 'test-better-auth-secret-min-32-chars!!'
-export const TEST_APP_URL = 'http://127.0.0.1:3000'
+export const TEST_APP_URL = `http://127.0.0.1:${process.env.PORT ?? '3000'}`
 /** Database name owned by Testcontainers — truncate refuses any other. */
 export const TEST_DATABASE_NAME = 'kit_test'
 
@@ -89,9 +89,10 @@ export function applyTestEnv(databaseUrl: string) {
   process.env.TEST_DATABASE_URL = databaseUrl
   process.env.DATABASE_URL = databaseUrl
   process.env.BETTER_AUTH_SECRET = TEST_AUTH_SECRET
-  process.env.APP_URL = TEST_APP_URL
-  process.env.BETTER_AUTH_URL = TEST_APP_URL
   process.env.PORT = process.env.PORT ?? '3000'
+  const appUrl = `http://127.0.0.1:${process.env.PORT}`
+  process.env.APP_URL = appUrl
+  process.env.BETTER_AUTH_URL = appUrl
 }
 
 export async function startTestDatabase() {

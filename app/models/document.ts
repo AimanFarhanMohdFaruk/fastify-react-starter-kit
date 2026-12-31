@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm'
+import { and, count, desc, eq } from 'drizzle-orm'
 import { randomUUID } from 'node:crypto'
 import { db } from '../db'
 import { ValidationError } from '../errors'
@@ -51,6 +51,14 @@ export async function getDocumentForUser(id: string, userId: string) {
     .where(and(eq(documents.id, id), eq(documents.userId, userId)))
     .limit(1)
   return row ?? null
+}
+
+export async function countDocumentsForUser(userId: string) {
+  const [row] = await db
+    .select({ n: count() })
+    .from(documents)
+    .where(eq(documents.userId, userId))
+  return row?.n ?? 0
 }
 
 export async function listDocumentsForUser(userId: string) {
