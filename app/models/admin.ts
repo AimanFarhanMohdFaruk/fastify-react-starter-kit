@@ -35,6 +35,9 @@ export async function promoteUserToAdmin(email: string): Promise<PromoteAdminRes
     .where(sql`lower(${user.email}) = ${normalized}`)
     .limit(1)
   if (!row) throw new Error('User not found')
+  if (!row.emailVerified) {
+    throw new Error('Email not verified')
+  }
 
   if (isAdmin(row)) {
     return { status: 'already_admin', userId: row.id, email: row.email }

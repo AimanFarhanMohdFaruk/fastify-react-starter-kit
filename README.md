@@ -176,8 +176,9 @@ Magic-link mail: with `MAIL_TRANSPORT=smtp` (default in `.env.example`), open **
 Promote an Admin after migrate:
 
 1. Sign up at `/login`
-2. `npm run admin:promote -- you@example.com`
-3. Sign in, open `/admin` (JSON `{ redirectTo }` → `/admin/users`)
+2. Open the verification email (Inbucket at http://localhost:8025 when `MAIL_TRANSPORT=smtp`)
+3. `npm run admin:promote -- you@example.com` (refuses unverified emails)
+4. Sign in, open `/admin` (JSON `{ redirectTo }` → `/admin/users`)
 
 Stop compose services: `npm run db:down`
 
@@ -283,6 +284,8 @@ docker compose -f docker-compose.prod.yml --env-file .env.production down
 | **worker** | pg-boss consumer                                     |
 
 TLS: terminate at your cloud load balancer / Caddy in front of this compose, or extend `docker/nginx/` later. Not aimed at Vercel-style serverless.
+
+nginx overwrites `X-Forwarded-For` with the connecting client. Fastify trusts that header only from private proxy addresses (`TRUST_PROXY`). Do not publish the web container port.
 
 ### Environment (`.env.production`)
 

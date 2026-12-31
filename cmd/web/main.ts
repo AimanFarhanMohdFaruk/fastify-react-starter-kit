@@ -31,7 +31,10 @@ async function main() {
   })
 
   const port = Number(process.env.PORT ?? 3000)
-  await app.listen({ port, host: '0.0.0.0' })
+  // Production/Docker must accept the reverse proxy. Local dev stays on loopback
+  // so the Vite middleware is not reachable from the LAN.
+  const host = process.env.HOST ?? (isProd ? '0.0.0.0' : '127.0.0.1')
+  await app.listen({ port, host })
 }
 
 main().catch((err) => {

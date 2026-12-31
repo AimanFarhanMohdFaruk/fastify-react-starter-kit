@@ -50,7 +50,13 @@ export function createPgBossAdapter(): QueueAdapter {
               name,
               data.args as JobArgs<typeof name>,
             )
-            console.log(`[worker] ${name} ok`, result ?? '')
+            const summary =
+              result && typeof result === 'object' && 'status' in result
+                ? { status: (result as { status: string }).status }
+                : result && typeof result === 'object' && 'shouted' in result
+                  ? { shouted: true }
+                  : 'ok'
+            console.log(`[worker] ${name}`, summary)
           } catch (err) {
             console.error(`[worker] ${name} failed:`, err)
             throw err

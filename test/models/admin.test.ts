@@ -10,7 +10,7 @@ import {
   requireAdmin,
 } from '../../app/models/admin'
 import { createPost } from '../../app/models/post'
-import { createSessionUser } from '../harness/auth'
+import { createSessionUser, getTestHelpers } from '../harness/auth'
 import { truncateAppTables } from '../harness/db'
 
 describe('isAdmin', () => {
@@ -66,6 +66,20 @@ describe('promoteUserToAdmin', () => {
 
   test('rejects unknown email', async () => {
     await assert.rejects(() => promoteUserToAdmin('missing@example.com'), /User not found/)
+  })
+
+  test('rejects unverified email', async () => {
+    const helpers = await getTestHelpers()
+    const user = helpers.createUser({
+      email: 'unverified@example.com',
+      name: 'Unverified',
+      emailVerified: false,
+    })
+    await helpers.saveUser(user)
+    await assert.rejects(
+      () => promoteUserToAdmin('unverified@example.com'),
+      /Email not verified/,
+    )
   })
 })
 

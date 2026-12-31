@@ -9,7 +9,7 @@ services:
       POSTGRES_DB: starter_kit
       PGDATA: /var/lib/postgresql/data/pgdata
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - kit_pg_data:/var/lib/postgresql/data
       - ./docker/init:/docker-entrypoint-initdb.d:ro
@@ -25,7 +25,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - kit_redis_data:/data
     command: ['redis-server', '--appendonly', 'yes']
@@ -41,8 +41,8 @@ services:
   rustfs:
     image: rustfs/rustfs:latest
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
     environment:
       RUSTFS_VOLUMES: /data
       RUSTFS_ADDRESS: 0.0.0.0:9000
@@ -59,8 +59,8 @@ services:
   inbucket:
     image: inbucket/inbucket:latest
     ports:
-      - "8025:9000" # Web UI
-      - "2500:2500" # SMTP
+      - "127.0.0.1:8025:9000" # Web UI
+      - "127.0.0.1:2500:2500" # SMTP
     environment:
       INBUCKET_SMTP_DISABLED: "false"
       INBUCKET_WEB_DISABLED: "false"
